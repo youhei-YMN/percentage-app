@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>割合・百分率・歩合マスター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&display=swap');
+        body {
+            font-family: 'Kiwi Maru', serif;
+            background-color: #f0f9ff;
+        }
+        .card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .correct-anim {
+            animation: pulse 0.5s ease-in-out;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .level-up-anim {
+            animation: bounce 0.5s infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-md w-full bg-white rounded-3xl p-8 card text-center">
+        <!-- ヘッダー情報 -->
+        <div class="flex justify-between mb-6 text-sm font-bold text-blue-600">
+            <div>スコア: <span id="score" class="text-xl">0</span> pt</div>
+            <div>最高記録: <span id="high-score">0</span> pt</div>
+        </div>
+
+        <!-- 状態表示 -->
+        <div id="status-area" class="mb-4">
+            <span id="streak-badge" class="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-xs font-bold hidden">
+                <span id="streak-count">0</span>連勝中！
+            </span>
+        </div>
+
+        <!-- メイン画面 -->
+        <div id="game-screen">
+            <div id="question-container" class="mb-8">
+                <h2 id="question-type" class="text-gray-500 text-xs font-bold mb-2 tracking-widest uppercase">変換トレーニング</h2>
+                <div id="question-text" class="text-3xl font-bold text-gray-800 break-words leading-relaxed">
+                    準備ができたらスタート！
+                </div>
+            </div>
+
+            <div id="input-area" class="hidden">
+                <div class="relative mb-6">
+                    <input type="text" id="answer-input" 
+                        class="w-full border-b-4 border-blue-200 text-center text-4xl focus:outline-none focus:border-blue-500 transition-colors py-2"
+                        placeholder="解答を入力">
+                    <span id="unit-display" class="absolute right-0 bottom-2 text-2xl font-bold text-gray-400"></span>
+                </div>
+                <button id="submit-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg transform active:scale-95 transition-all">
+                    答える
+                </button>
+                <p class="text-[10px] text-gray-400 mt-2">※歩合は「○割○分○厘」形式で入力してください</p>
+            </div>
+
+            <!-- レベルアップ通知画面 -->
+            <div id="level-up-area" class="hidden py-8">
+                <div class="text-4xl mb-4">🚀</div>
+                <h3 class="text-2xl font-bold text-orange-500 level-up-anim mb-4">ここからレベルが上がるよ！</h3>
+                <p class="text-gray-600 text-sm mb-8">歩合（割・分・厘）の問題が登場します。</p>
+                <button id="level-up-next-btn" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg transform active:scale-95 transition-all">
+                    次へ進む
+                </button>
+            </div>
+
+            <div id="start-area">
+                <button id="start-btn" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg transform active:scale-95 transition-all">
+                    挑戦を始める
+                </button>
+            </div>
+        </div>
+
+        <!-- 結果画面 -->
+        <div id="result-screen" class="hidden">
+            <h2 class="text-2xl font-bold text-red-500 mb-4">ざんねん！終了です</h2>
+            
+            <!-- 正解表示エリア -->
+            <div class="bg-red-50 border-2 border-red-100 rounded-2xl p-4 mb-4 text-left">
+                <div class="text-xs font-bold text-red-400 mb-1">まちがえた問題：</div>
+                <div id="last-question" class="text-sm font-bold text-gray-700 mb-2"></div>
+                <div class="flex justify-between items-center">
+                    <div>
+                        <div class="text-[10px] text-gray-400">あなたの答え</div>
+                        <div id="your-answer" class="text-lg font-bold text-gray-500"></div>
+                    </div>
+                    <div class="text-2xl">→</div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-red-500 font-bold">ただしい答え</div>
+                        <div id="correct-answer-display" class="text-xl font-bold text-red-600"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 rounded-2xl p-6 mb-6">
+                <div class="text-gray-600 mb-1">今回の獲得段位</div>
+                <div id="final-rank" class="text-4xl font-black text-indigo-600 mb-4 italic">無級</div>
+                <div class="text-sm text-gray-500">
+                    獲得スコア: <span id="final-score">0</span> pt<br>
+                    連続正解数: <span id="final-streak">0</span> 問
+                </div>
+            </div>
+            <button id="restart-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg">
+                もういちど挑戦する
+            </button>
+        </div>
+
+        <!-- メッセージ表示 -->
+        <div id="message-box" class="mt-6 h-6 text-sm font-bold transition-all opacity-0"></div>
+    </div>
+
+    <script>
+        let state = {
+            score: 0,
+            streak: 0,
+            highScore: 0,
+            correctAnswerString: "", 
+            currentFullQuestion: "",
+            currentUnit: "",
+            ranks: [
+                { threshold: 0, name: "無級" },
+                { threshold: 1, name: "準級" },
+                { threshold: 3, name: "初級" },
+                { threshold: 5, name: "中級" },
+                { threshold: 10, name: "上級" },
+                { threshold: 20, name: "初段" },
+                { threshold: 30, name: "二段" },
+                { threshold: 40, name: "三段" },
+                { threshold: 50, name: "師範級" },
+                { threshold: 70, name: "認定達人" }
+            ]
+        };
+
+        const elements = {
+            app: document.getElementById('app'),
+            score: document.getElementById('score'),
+            highScore: document.getElementById('high-score'),
+            streakBadge: document.getElementById('streak-badge'),
+            streakCount: document.getElementById('streak-count'),
+            questionText: document.getElementById('question-text'),
+            questionType: document.getElementById('question-type'),
+            inputArea: document.getElementById('input-area'),
+            startArea: document.getElementById('start-area'),
+            levelUpArea: document.getElementById('level-up-area'),
+            levelUpNextBtn: document.getElementById('level-up-next-btn'),
+            answerInput: document.getElementById('answer-input'),
+            submitBtn: document.getElementById('submit-btn'),
+            startBtn: document.getElementById('start-btn'),
+            unitDisplay: document.getElementById('unit-display'),
+            messageBox: document.getElementById('message-box'),
+            resultScreen: document.getElementById('result-screen'),
+            gameScreen: document.getElementById('game-screen'),
+            finalRank: document.getElementById('final-rank'),
+            finalScore: document.getElementById('final-score'),
+            final_streak: document.getElementById('final-streak'),
+            restartBtn: document.getElementById('restart-btn'),
+            lastQuestion: document.getElementById('last-question'),
+            yourAnswer: document.getElementById('your-answer'),
+            correctAnswerDisplay: document.getElementById('correct-answer-display'),
+            questionContainer: document.getElementById('question-container')
+        };
+
+        function getRank(streak) {
+            let currentRank = state.ranks[0].name;
+            for (let r of state.ranks) {
+                if (streak >= r.threshold) currentRank = r.name;
+                else break;
+            }
+            return currentRank;
+        }
+
+        function showMessage(text, colorClass) {
+            elements.messageBox.textContent = text;
+            elements.messageBox.className = `mt-6 h-6 text-sm font-bold transition-all opacity-100 ${colorClass}`;
+            setTimeout(() => { elements.messageBox.classList.add('opacity-0'); }, 2000);
+        }
+
+        // 数値を歩合（割分厘）の文字列に変換
+        function toBuai(val) {
+            let v = Math.round(val * 1000) / 1000;
+            let wari = Math.floor(v * 10);
+            let bu = Math.floor((v * 100) % 10);
+            let rin = Math.round((v * 1000) % 10);
+            
+            let result = "";
+            if (wari > 0) result += wari + "割";
+            if (bu > 0) result += bu + "分";
+            if (rin > 0) result += rin + "厘";
+            return result === "" ? "0" : result;
+        }
+
+        function generateQuestion() {
+            // 14問目までは割合⇔百分率のみ。15問目以降から歩合を織り交ぜる。
+            let pattern;
+            if (state.streak < 14) {
+                pattern = 0; // 割合 ⇔ 百分率
+            } else {
+                pattern = Math.floor(Math.random() * 3); // 0:割合⇔百分率, 1:百分率⇔歩合, 2:割合⇔歩合
+            }
+
+            const direction = Math.random() > 0.5;
+            
+            // 0.001 ～ 1.999 の割合を生成
+            const ratio = Math.floor(Math.random() * 1999 + 1) / 1000;
+            const percent = Math.round(ratio * 1000) / 10; // 0.1% ～ 199.9%
+            const buai = toBuai(ratio);
+
+            elements.unitDisplay.textContent = "";
+            state.currentUnit = "";
+            
+            if (pattern === 0) {
+                elements.questionType.textContent = "割合 ⇔ 百分率";
+                if (direction) {
+                    elements.questionText.textContent = `${ratio} を百分率に直しなさい`;
+                    state.correctAnswerString = percent.toString();
+                    state.currentUnit = "%";
+                    elements.unitDisplay.textContent = "%";
+                } else {
+                    elements.questionText.textContent = `${percent}% を割合に直しなさい`;
+                    state.correctAnswerString = ratio.toString();
+                }
+            } else if (pattern === 1) {
+                elements.questionType.textContent = "百分率 ⇔ 歩合";
+                if (direction) {
+                    elements.questionText.textContent = `${percent}% を歩合に直しなさい`;
+                    state.correctAnswerString = buai;
+                } else {
+                    elements.questionText.textContent = `${buai} を百分率に直しなさい`;
+                    state.correctAnswerString = percent.toString();
+                    state.currentUnit = "%";
+                    elements.unitDisplay.textContent = "%";
+                }
+            } else {
+                elements.questionType.textContent = "割合 ⇔ 歩合";
+                if (direction) {
+                    elements.questionText.textContent = `${ratio} を歩合に直しなさい`;
+                    state.correctAnswerString = buai;
+                } else {
+                    elements.questionText.textContent = `${buai} を割合に直しなさい`;
+                    state.correctAnswerString = ratio.toString();
+                }
+            }
+
+            state.currentFullQuestion = elements.questionText.textContent;
+            elements.answerInput.value = "";
+            elements.answerInput.focus();
+        }
+
+        function startGame() {
+            state.score = 0;
+            state.streak = 0;
+            updateUI();
+            elements.startArea.classList.add('hidden');
+            elements.resultScreen.classList.add('hidden');
+            elements.gameScreen.classList.remove('hidden');
+            elements.inputArea.classList.remove('hidden');
+            elements.questionContainer.classList.remove('hidden');
+            elements.levelUpArea.classList.add('hidden');
+            generateQuestion();
+        }
+
+        function checkAnswer() {
+            let originalInput = elements.answerInput.value.trim();
+            if (!originalInput) return;
+            
+            let userInput = originalInput;
+            // 全角数字・記号を半角に変換
+            userInput = userInput.replace(/[０-９．％]/g, function(s) {
+                return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+            }).replace(/％/g, "%");
+
+            // 正解判定
+            let isCorrect = false;
+            if (!isNaN(userInput) && !isNaN(state.correctAnswerString)) {
+                isCorrect = Math.abs(parseFloat(userInput) - parseFloat(state.correctAnswerString)) < 0.00001;
+            } else {
+                isCorrect = (userInput === state.correctAnswerString);
+            }
+
+            if (isCorrect) {
+                state.streak++;
+                state.score += 10;
+                
+                // ボーナス判定
+                if (state.streak % 10 === 0) {
+                    state.score += 100;
+                    showMessage(`10連勝ボーナス！ +100pt`, "text-orange-500");
+                } else {
+                    showMessage("正解！ +10pt", "text-green-500");
+                }
+
+                elements.app.classList.add('correct-anim');
+                setTimeout(() => elements.app.classList.remove('correct-anim'), 500);
+                updateUI();
+
+                // 14問正解して次が15問目の場合、レベルアップ通知を出す
+                if (state.streak === 14) {
+                    showLevelUpNotice();
+                } else {
+                    generateQuestion();
+                }
+            } else {
+                endGame(originalInput);
+            }
+        }
+
+        function showLevelUpNotice() {
+            elements.inputArea.classList.add('hidden');
+            elements.questionContainer.classList.add('hidden');
+            elements.levelUpArea.classList.remove('hidden');
+        }
+
+        function endGame(wrongInput) {
+            if (state.score > state.highScore) state.highScore = state.score;
+            
+            elements.lastQuestion.textContent = state.currentFullQuestion;
+            elements.yourAnswer.textContent = wrongInput || "(未入力)";
+            elements.correctAnswerDisplay.textContent = state.correctAnswerString + state.currentUnit;
+
+            elements.finalRank.textContent = getRank(state.streak);
+            elements.finalScore.textContent = state.score;
+            elements.final_streak.textContent = state.streak;
+            elements.gameScreen.classList.add('hidden');
+            elements.resultScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function updateUI() {
+            elements.score.textContent = state.score;
+            elements.highScore.textContent = state.highScore;
+            if (state.streak > 0) {
+                elements.streakBadge.classList.remove('hidden');
+                elements.streakCount.textContent = state.streak;
+            } else {
+                elements.streakBadge.classList.add('hidden');
+            }
+        }
+
+        elements.startBtn.addEventListener('click', startGame);
+        elements.restartBtn.addEventListener('click', startGame);
+        elements.submitBtn.addEventListener('click', checkAnswer);
+        elements.answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+        elements.levelUpNextBtn.addEventListener('click', () => {
+            elements.levelUpArea.classList.add('hidden');
+            elements.inputArea.classList.remove('hidden');
+            elements.questionContainer.classList.remove('hidden');
+            generateQuestion();
+        });
+
+    </script>
+</body>
+</html>
